@@ -109,7 +109,6 @@ export function createScene(canvas) {
     spark: new THREE.SphereGeometry(0.09, 8, 6),
     puff: new THREE.SphereGeometry(1, 16, 12),
     ball: new THREE.SphereGeometry(BALL_R, 32, 24),
-    bubble: new THREE.SphereGeometry(BALL_R * 1.75, 32, 24),
     plane: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
   }
   const rimMats = RIMS.map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.3 }))
@@ -138,7 +137,7 @@ export function createScene(canvas) {
     return { group, rim, bed, base, dot, star }
   })
 
-  // ---- The ball, its shadow, and the bubble that brings it back --------------
+  // ---- The ball and its shadow ------------------------------------------------
   // Two nested groups: the outer one squashes, the inner mesh rolls.
   const ball = new THREE.Group()
   const ballMesh = new THREE.Mesh(
@@ -156,22 +155,17 @@ export function createScene(canvas) {
   shadow.position.y = 0.03
   scene.add(shadow)
 
-  const bubble = new THREE.Mesh(
-    geo.bubble,
-    new THREE.MeshPhysicalMaterial({
-      color: 0xbdeaff,
-      transparent: true,
-      opacity: 0.4,
-      roughness: 0.05,
-      clearcoat: 1,
-      depthWrite: false,
-    }),
-  )
-  bubble.visible = false
-  scene.add(bubble)
-
   // ---- Clouds drifting past below --------------------------------------------
-  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })
+  // See-through. Each puff first fills in depth only, so a cloud fades as one
+  // soft shape instead of showing where its puffs overlap.
+  const cloudMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 1,
+    transparent: true,
+    opacity: 0.38,
+    depthWrite: false,
+  })
+  const cloudDepth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true })
   const CLOUD_SPAN = 66
   const clouds = Array.from({ length: 16 }, (_, i) => {
     const g = new THREE.Group()
@@ -180,7 +174,12 @@ export function createScene(canvas) {
       const r = 0.9 + Math.random() * 0.9
       m.scale.set(r * 1.3, r * 0.75, r)
       m.position.set((k - 1.5) * 1.3, Math.random() * 0.5, Math.random() * 0.9)
-      g.add(m)
+      m.renderOrder = -1
+      const depth = new THREE.Mesh(geo.puff, cloudDepth)
+      depth.position.copy(m.position)
+      depth.scale.copy(m.scale)
+      depth.renderOrder = -2
+      g.add(depth, m)
     }
     const side = i % 2 ? 1 : -1
     g.position.set(side * (2.5 + Math.random() * 11), -5.5 - Math.random() * 2.5, 0)
@@ -324,8 +323,9 @@ export function createScene(canvas) {
     const sxz = 1 / Math.sqrt(sy)
     ball.scale.set(sxz, sy, sxz)
     ball.position.set(world.x, world.y + BALL_R * sy + (flying ? dipOf(world.at) * squash : 0), 0)
-    const still = world.mode === 'rescue' || world.mode === 'drop' || world.mode === 'fall'
-    ballMesh.rotation.x -= dt * (still ? 1.5 : world.mode === 'hop' ? 7 : 2.5)
+    ballMesh.rotation.x -= dt * (world.mode === 'hop' ? 7 : 2.5)
+
+    ball.visible = world.mode !== 'over'
 
     // The shadow marks exactly where the ball will come down.
     const height = Math.max(0, Math.min(1, world.y / HOP_H))
@@ -333,13 +333,6 @@ export function createScene(canvas) {
     shadow.position.x = world.x
     shadow.scale.setScalar(BALL_R * (2.9 - height * 0.7))
     shadow.material.opacity = 0.6 - height * 0.2
-
-    bubble.visible = world.mode === 'rescue'
-    if (bubble.visible) {
-      bubble.position.copy(ball.position)
-      const s = 1 + Math.sin(time * 9) * 0.04
-      bubble.scale.set(s, 2 - s, s)
-    }
 
     for (const c of clouds) {
       const z = (c.userData.z + world.dist * 0.6 + time * 0.4) % CLOUD_SPAN

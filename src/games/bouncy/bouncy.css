@@ -108,15 +108,8 @@
   font-size: 1.15rem;
 }
 
-.bouncy__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-}
-
 /* A phone held sideways has no header: its close button floats over this
-   corner, so keep the streak clear of it. */
+   corner, so keep the score clear of it. */
 @media (orientation: landscape) and (max-height: 600px) {
   .bouncy__hud {
     right: 68px;

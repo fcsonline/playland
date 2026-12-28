@@ -12,8 +12,8 @@ import './bouncy.css'
  * Bouncy — a ball hops along a line of trampolines floating towards you, and
  * the player slides it left and right to land on each one.
  *
- * No-fail: a missed trampoline drops the ball into the clouds, and a bubble
- * carries it back up onto the one it missed. Missing only ends the streak.
+ * One miss and the ball drops into the clouds: that ends the game. The score is
+ * every trampoline landed on since level 1, and a new game starts from there.
  */
 
 const STR = {
@@ -21,16 +21,18 @@ const STR = {
     hint: 'Slide left and right to land on every trampoline!',
     level: 'Level {n}',
     doneTitle: 'You made it!',
-    streak: 'Bounces in a row: {n}',
+    lostTitle: 'Oops, you fell!',
+    score: 'Bounces: {n}',
     best: 'Best: {n}',
     next: 'Next level ▶',
-    again: 'Again 🔄',
+    again: 'Try again 🔄',
   },
   es: {
     hint: '¡Muévete a izquierda y derecha para caer en cada cama elástica!',
     level: 'Nivel {n}',
     doneTitle: '¡Lo lograste!',
-    streak: 'Botes seguidos: {n}',
+    lostTitle: '¡Ups, te has caído!',
+    score: 'Botes: {n}',
     best: 'Récord: {n}',
     next: 'Siguiente nivel ▶',
     again: 'Otra vez 🔄',
@@ -39,7 +41,8 @@ const STR = {
     hint: "Mou-te a esquerra i dreta per caure a cada llit elàstic!",
     level: 'Nivell {n}',
     doneTitle: 'Ho has aconseguit!',
-    streak: 'Bots seguits: {n}',
+    lostTitle: 'Ups, has caigut!',
+    score: 'Bots: {n}',
     best: 'Rècord: {n}',
     next: 'Nivell següent ▶',
     again: 'Una altra vegada 🔄',
@@ -48,10 +51,11 @@ const STR = {
     hint: 'Glisse à gauche et à droite pour atterrir sur chaque trampoline !',
     level: 'Niveau {n}',
     doneTitle: 'Tu as réussi !',
-    streak: 'Rebonds de suite : {n}',
+    lostTitle: 'Oups, tu es tombé !',
+    score: 'Rebonds : {n}',
     best: 'Record : {n}',
     next: 'Niveau suivant ▶',
-    again: 'Encore 🔄',
+    again: 'Réessayer 🔄',
   },
 }
 
@@ -80,12 +84,11 @@ export default function Bouncy() {
   const keys = useRef(new Set())
   const clock = useRef(0)
   const timer = useRef(null)
-  const runBest = useRef(0) // longest streak in this level
 
-  const [phase, setPhase] = useState('count') // count | play | done
+  const [phase, setPhase] = useState('count') // count | play | done | lost
   const [level, setLevel] = useState(1)
   const [round, setRound] = useState(0) // bumps to restart the countdown
-  const [hud, setHud] = useState({ at: 0, streak: 0 })
+  const [hud, setHud] = useState({ at: 0, score: 0 })
   const [best, setBest] = useState(readBest)
 
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -136,13 +139,12 @@ export default function Bouncy() {
   }, [])
 
   // ---- Levels ----------------------------------------------------------------
-  function startLevel(n) {
+  function startLevel(n, score = 0) {
     clearTimeout(timer.current)
-    world.current = makeWorld(n)
-    runBest.current = 0
+    world.current = makeWorld(n, score)
     three.current?.reset(n)
     setLevel(n)
-    setHud({ at: 0, streak: 0 })
+    setHud({ at: 0, score })
     setRound((r) => r + 1)
     setPhase('count')
   }
@@ -159,14 +161,14 @@ export default function Bouncy() {
     return { x: rect.left + x, y: rect.top + y }
   }
 
-  function saveBest(streak) {
-    if (streak <= readBest()) return
+  function saveBest(score) {
+    if (score <= readBest()) return
     try {
-      localStorage.setItem(BEST_KEY, String(streak))
+      localStorage.setItem(BEST_KEY, String(score))
     } catch {
-      /* best streak just isn't remembered */
+      /* best score just isn't remembered */
     }
-    setBest(streak)
+    setBest(score)
   }
 
   function handle(ev, w) {
@@ -179,11 +181,10 @@ export default function Bouncy() {
     }
     if (ev.type === 'land' || ev.type === 'finish') {
       sc?.bounce(ev.index, pad.half)
-      const note = SCALE[Math.min(SCALE.length - 1, Math.max(0, w.streak - 1))]
+      const note = SCALE[Math.min(SCALE.length - 1, ev.index - 1)]
       tone(note, { duration: 0.22, type: 'triangle', gain: 0.17 })
       tone(note / 2, { duration: 0.12, gain: 0.12 })
-      runBest.current = Math.max(runBest.current, w.streak)
-      setHud({ at: ev.index, streak: w.streak })
+      setHud({ at: ev.index, score: w.score })
       if (pad.star) {
         sc?.burst(w.x, 0.8, 0, 0xffd23f)
         sfx.good()
@@ -193,19 +194,16 @@ export default function Bouncy() {
     if (ev.type === 'finish') {
       sc?.burst(w.x, 0.4, 0, null, 30)
       sfx.win()
-      saveBest(runBest.current)
-      award(rating(w.falls), { count: 24 })
+      saveBest(w.score)
+      award(rating(w.level), { count: 24 })
       timer.current = setTimeout(() => setPhase('done'), 1500)
     } else if (ev.type === 'miss') {
       // A slide-whistle "wheee", never a buzzer.
       ;[520, 440, 360, 290].forEach((f, i) => tone(f, { duration: 0.14, gain: 0.1, when: i * 0.09 }))
-      saveBest(runBest.current)
-      setHud({ at: ev.index, streak: 0 })
-    } else if (ev.type === 'splash') {
+      saveBest(w.score)
+    } else if (ev.type === 'over') {
       noiseBurst({ duration: 0.3, gain: 0.12, type: 'lowpass', freq: 700 })
-    } else if (ev.type === 'saved') {
-      sc?.burst(w.x, w.y + 0.4, 0, 0xbdeaff)
-      sfx.pop()
+      setPhase('lost')
     }
   }
 
@@ -236,7 +234,7 @@ export default function Bouncy() {
             <div className="bouncy__fill" style={{ width: `${(hud.at / total) * 100}%` }} />
             <span className="bouncy__flag" aria-hidden="true">🏁</span>
           </div>
-          <span className="chip">🔥 {hud.streak}</span>
+          <span className="chip">🔥 {hud.score}</span>
         </div>
 
         {phase === 'count' && (
@@ -246,20 +244,21 @@ export default function Bouncy() {
           </>
         )}
 
-        {phase === 'done' && (
+        {(phase === 'done' || phase === 'lost') && (
           <div className="bouncy__overlay">
-            <div className="bouncy__title">{t('doneTitle')}</div>
+            <div className="bouncy__title">{t(phase === 'done' ? 'doneTitle' : 'lostTitle')}</div>
             <div className="bouncy__sub">
-              {t('streak', { n: runBest.current })} · {t('best', { n: best })}
+              {t('score', { n: hud.score })} · {t('best', { n: best })}
             </div>
-            <div className="bouncy__actions">
-              <button className="btn btn--good" onClick={() => startLevel(level + 1)}>
+            {phase === 'done' ? (
+              <button className="btn btn--good" onClick={() => startLevel(level + 1, hud.score)}>
                 {t('next')}
               </button>
-              <button className="btn btn--ghost" onClick={() => startLevel(level)}>
+            ) : (
+              <button className="btn btn--good" onClick={() => startLevel(1)}>
                 {t('again')}
               </button>
-            </div>
+            )}
           </div>
         )}
       </div>

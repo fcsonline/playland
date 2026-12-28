@@ -8,7 +8,7 @@ import { pick } from '../../lib/random.js'
  */
 
 // World units. The ball stays at z = 0 and the course slides towards it.
-export const GAP = 4.5 // distance between two trampolines
+export const GAP = 5 // distance between two trampolines
 export const BALL_R = 0.42
 export const X_LIMIT = 2.6 // how far the ball can go to either side
 export const HOP_H = 2.3 // height of a bounce
@@ -22,10 +22,10 @@ const FOLLOW = 16 // how eagerly the ball chases the finger
 export function levelSpec(level) {
   const n = level - 1
   return {
-    count: Math.min(30, 12 + n * 3), // trampolines to hit, the finish included
+    count: Math.min(36, 16 + n * 3), // trampolines to hit, the finish included
     hopTime: Math.max(0.64, 0.98 - n * 0.05),
     half: Math.max(0.68, 1.02 - n * 0.05), // trampoline radius
-    step: Math.min(3.1, 1.7 + n * 0.25), // furthest sideways jump
+    step: Math.min(3.3, 1.9 + n * 0.25), // furthest sideways jump
     slide: n < 2 ? 0 : Math.min(0.5, 0.12 + n * 0.06), // share that slides about
   }
 }
@@ -59,7 +59,7 @@ export function makeCourse(level) {
  */
 export function padX(pad, dist) {
   if (!pad.amp) return pad.x
-  const x = pad.x + Math.sin(dist * 0.57 + pad.phase) * pad.amp
+  const x = pad.x + Math.sin(dist * 0.51 + pad.phase) * pad.amp
   return Math.max(-X_LIMIT, Math.min(X_LIMIT, x))
 }
 

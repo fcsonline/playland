@@ -130,6 +130,14 @@ export const GAMES = [
     isNew: true,
   },
   {
+    id: 'bouncy',
+    title: 'Bouncy',
+    emoji: '🏐',
+    colors: ['#6fd3ff', '#5a7bff'],
+    tagline: 'Bounce from trampoline to trampoline!',
+    isNew: true,
+  },
+  {
     id: 'hoops',
     title: 'Hoop Shot',
     emoji: '🏀',
@@ -423,6 +431,7 @@ export const GAME_AGES = {
   readly: '6-8',
   jumper: 'all',
   pianorush: 'all',
+  bouncy: 'all',
   hoops: 'all',
   penalty: 'all',
   passline: 'all',
@@ -515,6 +524,7 @@ export const GAME_CATEGORIES = {
   // 🏃 quick hands and reflexes
   jumper: 'action',
   pianorush: 'action',
+  bouncy: 'action',
   hoops: 'action',
   penalty: 'action',
   passline: 'action',
@@ -553,6 +563,7 @@ export const GAME_COMPONENTS = {
   readly: lazy(() => import('./readly/index.jsx')),
   jumper: lazy(() => import('./jumper/index.jsx')),
   pianorush: lazy(() => import('./pianorush/index.jsx')),
+  bouncy: lazy(() => import('./bouncy/index.jsx')),
   hoops: lazy(() => import('./hoops/index.jsx')),
   penalty: lazy(() => import('./penalty/index.jsx')),
   passline: lazy(() => import('./passline/index.jsx')),

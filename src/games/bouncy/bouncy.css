@@ -1,0 +1,124 @@
+.bouncy {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* touch-action: none — a sideways slide must steer, never scroll or go back. */
+.bouncy__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #d8f3ff;
+  touch-action: none;
+}
+
+.bouncy__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.bouncy__hud {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.bouncy__hud .chip {
+  flex: none;
+}
+
+.bouncy__bar {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+  height: 14px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.65);
+  box-shadow: var(--shadow);
+}
+
+.bouncy__fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ffd23f, #ff5b6e);
+  transition: width 0.25s ease-out;
+}
+
+.bouncy__flag {
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.bouncy__hint {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 64px;
+  text-align: center;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-shadow: 0 2px 6px rgba(20, 12, 60, 0.75);
+  pointer-events: none;
+}
+
+.bouncy__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(20, 12, 60, 0.5);
+  color: #fff;
+  text-align: center;
+  overflow-y: auto;
+}
+
+.bouncy__title {
+  font-size: clamp(1.5rem, 6vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.bouncy__sub {
+  font-size: 1.15rem;
+}
+
+.bouncy__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* A phone held sideways has no header: its close button floats over this
+   corner, so keep the streak clear of it. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .bouncy__hud {
+    right: 68px;
+  }
+}

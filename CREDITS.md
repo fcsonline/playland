@@ -9,6 +9,9 @@ used under the **MIT License**.
 The Pass & Shoot cover (`src/assets/art/passline.webp`) is the exception: it was drawn for
 this project from simple shapes, plus the ⚽ glyph from Noto Color Emoji (Apache-2.0).
 
+The Bouncy cover (`src/assets/art/bouncy.webp`) was also drawn for this project from simple
+shapes, with no third-party art.
+
 ## Color Studio coloring pages — project-supplied line art
 
 The animal coloring pages (`src/games/coloring/art/*.png`) are kawaii-style
